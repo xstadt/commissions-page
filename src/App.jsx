@@ -186,6 +186,24 @@ function CommissionsPage({ settings }) {
 // ==========================================
 
 const GALLERY_CATEGORIES = ["All", "Posters", "Prints", "Album Art", "Promo"];
+// Cycle length 5 (coprime to both 2 and 3 columns) keeps the staggered
+// masonry feel without stacking all square tiles into one short column.
+const GALLERY_ASPECTS = ["3/4", "4/5", "1/1", "4/5", "3/4"];
+
+function useGalleryColumns() {
+  const [cols, setCols] = useState(() =>
+    typeof window !== "undefined" && window.matchMedia("(min-width: 560px)").matches ? 3 : 2
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 560px)");
+    const onChange = (e) => setCols(e.matches ? 3 : 2);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  return cols;
+}
 
 function GalleryPage({ settings }) {
   const [items, setItems] = useState([]);
@@ -193,6 +211,7 @@ function GalleryPage({ settings }) {
   const [loadError, setLoadError] = useState(false);
   const [activeFilter, setActiveFilter] = useState("All");
   const [lightbox, setLightbox] = useState(null);
+  const colCount = useGalleryColumns();
 
   useEffect(() => {
     let cancelled = false;
@@ -228,6 +247,14 @@ function GalleryPage({ settings }) {
     (cat) => cat === "All" || items.some((i) => i.category === cat)
   );
 
+  // Distribute items left-to-right across columns so Display Order
+  // reads row by row (1, 2, 3 / 4, 5, 6) instead of top-to-bottom.
+  const columns = Array.from({ length: colCount }, (_, col) =>
+    filtered
+      .map((item, idx) => ({ item, idx }))
+      .filter(({ idx }) => idx % colCount === col)
+  );
+
   return (
     <>
     <style>{`
@@ -244,12 +271,18 @@ function GalleryPage({ settings }) {
       .filter-btn.active { background: var(--text); color: var(--bg); border-color: var(--text); }
 
       .gallery-grid {
-        columns: 2; gap: 12px; margin-bottom: 20px;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px; margin-bottom: 20px; align-items: start;
       }
-      @media (min-width: 560px) { .gallery-grid { columns: 3; } }
+      @media (min-width: 560px) {
+        .gallery-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      }
+      .gallery-col {
+        display: flex; flex-direction: column; gap: 12px; min-width: 0;
+      }
 
       .gallery-item {
-        break-inside: avoid; margin-bottom: 12px;
         border-radius: 12px; overflow: hidden;
         cursor: pointer; position: relative;
         background: var(--surface); border: 1px solid var(--border);
@@ -272,9 +305,6 @@ function GalleryPage({ settings }) {
       .gallery-placeholder img {
         width: 100%; height: 100%; object-fit: cover; display: block;
       }
-      .gallery-item:nth-child(odd) .gallery-placeholder { aspect-ratio: 3/4; }
-      .gallery-item:nth-child(even) .gallery-placeholder { aspect-ratio: 4/5; }
-      .gallery-item:nth-child(3n) .gallery-placeholder { aspect-ratio: 1/1; }
 
       .gallery-overlay {
         position: absolute; inset: 0; background: rgba(14,13,11,0.7);
@@ -363,9 +393,18 @@ function GalleryPage({ settings }) {
 
       {loading ? (
         <div className="gallery-grid">
-        {[1, 2, 3, 4, 5, 6].map((i) => (
-          <div className="gallery-item is-skeleton" key={i}>
-          <div className="gallery-placeholder skel-shimmer" />
+        {Array.from({ length: colCount }, (_, col) => (
+          <div className="gallery-col" key={col}>
+          {[0, 1, 2, 3, 4, 5]
+            .filter((i) => i % colCount === col)
+            .map((i) => (
+              <div className="gallery-item is-skeleton" key={i}>
+              <div
+                className="gallery-placeholder skel-shimmer"
+                style={{ aspectRatio: GALLERY_ASPECTS[i % GALLERY_ASPECTS.length] }}
+              />
+              </div>
+            ))}
           </div>
         ))}
         </div>
@@ -379,22 +418,29 @@ function GalleryPage({ settings }) {
         </div>
       ) : (
         <div className="gallery-grid">
-        {filtered.map((item) => (
-          <div className="gallery-item" key={item.id} onClick={() => setLightbox(item)}>
-          <div className="gallery-placeholder">
-          {item.image
-            ? <img
-            src={urlFor(item.image).width(600).quality(75).auto("format").url()}
-            alt={item.title}
-            loading="lazy"
-            />
-            : "🎨"
-          }
-          <div className="gallery-overlay">
-          <div className="gallery-overlay-title">{item.title}</div>
-          <div className="gallery-overlay-cat">{item.category}</div>
-          </div>
-          </div>
+        {columns.map((colItems, col) => (
+          <div className="gallery-col" key={col}>
+          {colItems.map(({ item, idx }) => (
+            <div className="gallery-item" key={item.id} onClick={() => setLightbox(item)}>
+            <div
+              className="gallery-placeholder"
+              style={{ aspectRatio: GALLERY_ASPECTS[idx % GALLERY_ASPECTS.length] }}
+            >
+            {item.image
+              ? <img
+              src={urlFor(item.image).width(600).quality(75).auto("format").url()}
+              alt={item.title}
+              loading="lazy"
+              />
+              : "🎨"
+            }
+            <div className="gallery-overlay">
+            <div className="gallery-overlay-title">{item.title}</div>
+            <div className="gallery-overlay-cat">{item.category}</div>
+            </div>
+            </div>
+            </div>
+          ))}
           </div>
         ))}
         </div>
