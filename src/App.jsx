@@ -185,7 +185,7 @@ function CommissionsPage({ settings }) {
 // PAGE: GALLERY
 // ==========================================
 
-const GALLERY_CATEGORIES = ["All", "Posters", "Prints", "Album Art", "Promo"];
+const GALLERY_CATEGORIES = ["All", "Posters", "Prints", "Album Art", "Promo", "Merch Designs"];
 // Cycle length 5 (coprime to both 2 and 3 columns) keeps the staggered
 // masonry feel without stacking all square tiles into one short column.
 const GALLERY_ASPECTS = ["3/4", "4/5", "1/1", "4/5", "3/4"];

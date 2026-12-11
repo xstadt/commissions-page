@@ -27,6 +27,7 @@ export default {
           { title: "Prints", value: "Prints" },
           { title: "Album Art", value: "Album Art" },
           { title: "Promo", value: "Promo" },
+          { title: "Merch Designs", value: "Merch Designs" },
         ],
         layout: "radio",
       },
